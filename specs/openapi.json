@@ -12701,7 +12701,7 @@
                 }
               }
             },
-            "description": "Bad Gateway"
+            "description": "Could not fetch the PR diff"
           }
         },
         "summary": "Returns the unified diff of a flow's PR, as GitHub serves it.",
