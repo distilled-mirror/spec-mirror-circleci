@@ -6819,7 +6819,7 @@
         ]
       },
       "post": {
-        "description": "The run is created in references.org, of the repo vcs names, and anyone who can view the org can read it until it expires. A rerun of a key and name is a new run. An optional references.factory_flow names the flow the run ran as part of; it is stored as given, with no check that the flow exists, and absent or null is none. An optional commit_sha names the commit the run checked, a full lowercase SHA of 40 or 64 hex characters; absent or null is none. A missing or zero org, a zero or malformed flow, an empty or malformed commit_sha, a missing or bad vcs, any other reference and any unknown member are a 400, as is any other invalid run, such as one with no outcome. An org that is not allowed, or that the caller cannot view, is a 404. A failed permissions check is a 500. Nothing is stored on a refusal.",
+        "description": "The run is created in references.org, of the repo vcs names, and anyone who can view the org can read it until it expires. A rerun of a key and name is a new run. An optional references.factory_flow names the flow the run ran as: it must be a plan in references.org, and a flow that does not exist, that the caller cannot view, that is in another org, or whose plan has no org is a 404, as an unknown object is. Absent or null is no flow. An optional commit_sha names the commit the run checked, a full lowercase SHA of 40 or 64 hex characters; absent or null is none. A missing or zero org, a zero or malformed flow, an empty or malformed commit_sha, a missing or bad vcs, any other reference and any unknown member are a 400, as is any other invalid run, such as one with no outcome. An org that is not allowed, or that the caller cannot view, is a 404. A failed permissions check is a 500. Nothing is stored on a refusal.",
         "operationId": "post-factory-check-runs",
         "requestBody": {
           "content": {
@@ -7656,6 +7656,7 @@
         ]
       },
       "get": {
+        "description": "A caller who cannot view the plan's org gets the 404 a missing resource gets.",
         "operationId": "get-factory-comments-by-id",
         "parameters": [
           {
@@ -7959,6 +7960,7 @@
     },
     "/api/v3/factory/comments/{id}/body": {
       "get": {
+        "description": "A caller who cannot view the plan's org gets the 404 a missing resource gets.",
         "operationId": "get-factory-comments-by-id-body",
         "parameters": [
           {
@@ -8469,7 +8471,7 @@
     },
     "/api/v3/factory/environments": {
       "get": {
-        "description": "filter[factory_id] is the factory's UUID, and required. A factory that does not exist, whose org is not allowed or that the caller cannot view, or that has no environments lists none, with a 200 and no next cursor, never a 404. page[cursor] is the next cursor of the page before. A missing filter, a filter that is not a UUID, a limit out of range and a cursor that is not one are a 400. A failed permissions check is a 500.",
+        "description": "filter[factory_id] is the factory's UUID, and required. A factory that does not exist, whose org is not allowed or that the caller cannot view, or that has no environments lists none, with a 200 and no next cursor, never a 404. page[cursor] is the next cursor of the page before. A missing filter, a filter that is not a UUID, a limit out of range and a cursor that is not one are a 400. A failed permissions check is a 500. references.sidecar_snapshot is omitted from an environment that has no snapshot.",
         "operationId": "get-factory-environments",
         "parameters": [
           {
@@ -8732,6 +8734,7 @@
                               "type": "object"
                             },
                             "sidecar_snapshot": {
+                              "nullable": true,
                               "properties": {
                                 "id": {
                                   "format": "uuid",
@@ -8759,7 +8762,6 @@
                           "required": [
                             "factory_factory",
                             "org",
-                            "sidecar_snapshot",
                             "user"
                           ],
                           "type": "object"
@@ -8915,7 +8917,7 @@
         ]
       },
       "get": {
-        "description": "An environment that does not exist, or whose org is not allowed or that the caller cannot view, is a 404, one answer for all, and so is the id of an entity that is not an environment; an id that is not a UUID is a 400. A failed permissions check is a 500.",
+        "description": "An environment that does not exist, or whose org is not allowed or that the caller cannot view, is a 404, one answer for all, and so is the id of an entity that is not an environment; an id that is not a UUID is a 400. A failed permissions check is a 500. references.sidecar_snapshot is omitted when the environment has no snapshot.",
         "operationId": "get-factory-environments-by-id",
         "parameters": [
           {
@@ -8993,6 +8995,7 @@
                               "type": "object"
                             },
                             "sidecar_snapshot": {
+                              "nullable": true,
                               "properties": {
                                 "id": {
                                   "format": "uuid",
@@ -9020,7 +9023,6 @@
                           "required": [
                             "factory_factory",
                             "org",
-                            "sidecar_snapshot",
                             "user"
                           ],
                           "type": "object"
@@ -9247,6 +9249,7 @@
                               "type": "object"
                             },
                             "sidecar_snapshot": {
+                              "nullable": true,
                               "properties": {
                                 "id": {
                                   "format": "uuid",
@@ -9274,7 +9277,6 @@
                           "required": [
                             "factory_factory",
                             "org",
-                            "sidecar_snapshot",
                             "user"
                           ],
                           "type": "object"
@@ -11100,7 +11102,7 @@
     },
     "/api/v3/factory/flows/{id}": {
       "get": {
-        "description": "run references the pipeline run in which the flow's merge failed to deploy, with rel failed_deploy; it is absent unless the flow is in deploy and a deploy failed. factory_worker references the worker that claims it, with its headless reports of this flow and the kind of its sessions that list it, as listing flows does. factory_factory references the flow's plan's factory and org its plan's org, each only when the plan has one: a plan made before factories has neither, and a sub-plan has its parent's. user references who created the flow. factory_plans references its plan's parent, as listing flows does. is_sidecar_claim_requested is true while a press of claim-on-sidecar waits for the plan's sidecar to claim the flow; any worker's claim clears it. sidecar_instance references the plan's sidecar, once it is created, as listing flows does. id is the plan ID of the flow, whoever holds it. A plan with no flow, an id that is no plan, or a plan deleted while its flow is read, is not found. title is the flow's plan's title, priority its plan's priority, and updated_at when the flow last changed, RFC 3339 in UTC: when it was created, or a task, state or event last changed it. next is every possible action or hold available once the flow's pending events have applied, in order, and who takes it: actor is human, session, daemon, blockers or sub-plans; at most one of event, task_category and action (what the human does outside factory, merge-pr) is set, none for blockers and sub-plans; input is the input a human event sets (the event's own name, end included), absent for any other entry; is_dispatched is true when that task is the flow's outstanding one; is_required is true for the entries one of which must happen for the flow to move on; due_at is when the daemon's next check of the base is due; reason says what the entry does and why it is listed. It is empty once the flow ended. waiting_on is who the flow waits on: the actor of its task entry, else blockers or sub-plans, else human for a required human entry, else daemon for a required timed read; waiting_on_why joins the reasons of the entries it came from. Both are absent once the flow ended. progress is how far the flow is along, computed as next is, once its pending events have applied: summary is one line of the work under way right now, absent when none is; the counts behind it are each absent where they do not apply. It is absent once the flow ended. phase is received until the plan is prioritized, started while its flow runs, ended once it ends; outcome, once ended, is merged, completed, canceled, rejected or duplicated. active_blocker_count is how many of its blockers have not reached their until; listing its blockers lists each hold, with its is_active. active_blocking_count is how many plans it blocks whose flow has not ended and whose block it has not released: it has not reached that block's until.",
+        "description": "run references the pipeline run in which the flow's merge failed to deploy, with rel failed_deploy; it is absent unless the flow is in deploy and a deploy failed. factory_worker references the worker that claims it, with its headless reports of this flow and the kind of its sessions that list it, as listing flows does. factory_factory references the flow's plan's factory and org its plan's org, each only when the plan has one: a plan made before factories has neither, and a sub-plan has its parent's. user references who created the flow. factory_plans references its plan's parent, as listing flows does. is_sidecar_claim_requested is true while a press of claim-on-sidecar waits for the plan's sidecar to claim the flow; any worker's claim clears it. sidecar_instance references the plan's sidecar, once it is created, as listing flows does. id is the plan ID of the flow, whoever holds it. A plan with no flow, an id that is no plan, or a plan deleted while its flow is read, is not found. title is the flow's plan's title, priority its plan's priority, and updated_at when the flow last changed, RFC 3339 in UTC: when it was created, or a task, state or event last changed it. next is every possible action or hold available once the flow's pending events have applied, in order, and who takes it: actor is human, session, daemon, blockers or sub-plans; at most one of event, task_category and action (what the human does outside factory, merge-pr) is set, none for blockers and sub-plans; input is the input a human event sets (the event's own name, end included), absent for any other entry; is_dispatched is true when that task is the flow's outstanding one; is_required is true for the entries one of which must happen for the flow to move on; due_at is when the daemon's next check of the base is due; reason says what the entry does and why it is listed. It is empty once the flow ended. waiting_on is who the flow waits on: the actor of its task entry, else blockers or sub-plans, else human for a required human entry, else daemon for a required timed read; waiting_on_why joins the reasons of the entries it came from. Both are absent once the flow ended. progress is how far the flow is along, computed as next is, once its pending events have applied: summary is one line of the work under way right now, absent when none is; the counts behind it are each absent where they do not apply. It is absent once the flow ended. phase is received until the plan is prioritized, started while its flow runs, ended once it ends; outcome, once ended, is merged, completed, canceled, rejected or duplicated. active_blocker_count is how many of its blockers have not reached their until; listing its blockers lists each hold, with its is_active. active_blocking_count is how many plans it blocks whose flow has not ended and whose block it has not released: it has not reached that block's until.\n\nA caller who cannot view the plan's org gets the 404 a missing resource gets.",
         "operationId": "get-factory-flows-by-id",
         "parameters": [
           {
@@ -11555,7 +11557,7 @@
     },
     "/api/v3/factory/flows/{id}/blockers": {
       "get": {
-        "description": "Each has its own flow's flow state, whoever holds that flow. id is the plan ID of the flow, whoever holds it. A plan with no flow, or an id that is no plan, is not found. A blocker with no flow has no state. blocks is one item per hold, in flow order of at, as the plan's blockers resource serves it. A hold's is_active is true until the blocker's flow reaches that hold's until; a blocker with no flow, or no state, is active. phase and outcome are as a flow serves them; see getting a flow. references.run is the pipeline run in which the blocker's merge failed to deploy, with rel failed_deploy; it is absent unless the blocker is in deploy and a deploy failed.",
+        "description": "Each has its own flow's flow state, whoever holds that flow. id is the plan ID of the flow, whoever holds it. A plan with no flow, or an id that is no plan, is not found. A blocker with no flow has no state. blocks is one item per hold, in flow order of at, as the plan's blockers resource serves it. A hold's is_active is true until the blocker's flow reaches that hold's until; a blocker with no flow, or no state, is active. phase and outcome are as a flow serves them; see getting a flow. references.run is the pipeline run in which the blocker's merge failed to deploy, with rel failed_deploy; it is absent unless the blocker is in deploy and a deploy failed.\n\nA caller who cannot view the plan's org gets the 404 a missing resource gets.",
         "operationId": "get-factory-flows-by-id-blockers",
         "parameters": [
           {
@@ -12119,7 +12121,7 @@
     },
     "/api/v3/factory/flows/{id}/claim-on-sidecar": {
       "post": {
-        "description": "The sidecar is created for the caller, once, and its daemon claims the flow on its next poll. id is the plan ID of the flow. The body may be empty; its optional environment_id names an environment of the plan's factory to create the sidecar from, its snapshot; with none it is created from the default sidecar image. An unknown member is a bad request. An environment that does not exist or that is of another factory is not found, of type environment_not_found. Once the plan has a sidecar, or while one is being created, naming an environment other than the one it is made from is a conflict, of type sidecar_environment_mismatch; naming none claims it whatever it is made from. A failed permissions check is a 500, and no sidecar is asked for. It answers 200 with the flow, as getting a flow serves it, its is_sidecar_claim_requested true, a repeat press included; a later claim by any worker clears it. A press on a flow held by its sidecar, one its own sidecar's worker claims, live or not, changes nothing and answers 204 with no body, as such a flow is already on its sidecar; a client reads the flow with getting a flow. A flow whose plan the caller neither created nor collaborates on (as a collaborator who can view its org), or that does not exist, whose plan has no factory, or whose factory's org is not allowed or the caller cannot view, is not found, of type flow_not_found, with or without environment_id. A flow that has ended is a conflict, of type flow_ended; a flow a worker claims, of type flow_claimed; any other refusal is a conflict. A claim held by a worker that stopped recording heartbeats, so it counts as gone, is released first, unless the flow is held by its sidecar. A plan whose sidecar no longer exists gets a new one.",
+        "description": "The sidecar is created for the caller, once, and its daemon claims the flow on its next poll. id is the plan ID of the flow. The body may be empty; its optional environment_id names an environment of the plan's factory to create the sidecar from, its snapshot, or the default sidecar image when the environment has no snapshot; with no environment it is created from the default sidecar image. An unknown member is a bad request. An environment that does not exist or that is of another factory is not found, of type environment_not_found. Once the plan has a sidecar, or while one is being created, naming an environment other than the one it is made from is a conflict, of type sidecar_environment_mismatch; naming none claims it whatever it is made from. A failed permissions check is a 500, and no sidecar is asked for. It answers 200 with the flow, as getting a flow serves it, its is_sidecar_claim_requested true, a repeat press included; a later claim by any worker clears it. A press on a flow held by its sidecar, one its own sidecar's worker claims, live or not, changes nothing and answers 204 with no body, as such a flow is already on its sidecar; a client reads the flow with getting a flow. A flow whose plan the caller neither created nor collaborates on (as a collaborator who can view its org), or that does not exist, whose plan has no factory, or whose factory's org is not allowed or the caller cannot view, is not found, of type flow_not_found, with or without environment_id. A flow that has ended is a conflict, of type flow_ended; a flow a worker claims, of type flow_claimed; any other refusal is a conflict. A claim held by a worker that stopped recording heartbeats, so it counts as gone, is released first, unless the flow is held by its sidecar. A plan whose sidecar no longer exists gets a new one.",
         "operationId": "post-factory-flows-by-id-claim-on-sidecar",
         "parameters": [
           {
@@ -12594,7 +12596,7 @@
     },
     "/api/v3/factory/flows/{id}/diff": {
       "get": {
-        "description": "id is the plan ID of the flow, whoever holds it. A plan with no flow, an id that is no plan, or a flow with no PR yet, is not found. A PR GitHub will not diff because it is too large is a bad request, of type diff_too_large. GitHub failing to serve the diff for any other reason is a bad gateway.",
+        "description": "id is the plan ID of the flow, whoever holds it. A plan with no flow, an id that is no plan, or a flow with no PR yet, is not found. A PR GitHub will not diff because it is too large is a bad request, of type diff_too_large. GitHub failing to serve the diff for any other reason is a bad gateway.\n\nA caller who cannot view the plan's org gets the 404 a missing resource gets.",
         "operationId": "get-factory-flows-by-id-diff",
         "parameters": [
           {
@@ -14278,7 +14280,7 @@
     },
     "/api/v3/factory/plan-revisions/{id}": {
       "get": {
-        "description": "An ID that is no plan revision's, such as a plan's, is not found.",
+        "description": "An ID that is no plan revision's, such as a plan's, is not found.\n\nA caller who cannot view the plan's org gets the 404 a missing resource gets.",
         "operationId": "get-factory-plan-revisions-by-id",
         "parameters": [
           {
@@ -14833,7 +14835,7 @@
         ]
       },
       "post": {
-        "description": "The plan starts in init, with its flow, on a branch named for its title, and is created by the caller. Its text is text, or, when text is empty or only whitespace, the plan skeleton headed by its title. A parent that is not a plan is not found. Its target is vcs, the GitHub repositories it is built in, each among its parent's, and base, the branch its work starts from and its PR merges into; both are optional, and an empty base is the repository's default branch. A bad vcs entry, or a repo its parent lacks, is a bad request. engine_version and is_using_engine are accepted only as 2 and true, and ignored: every plan runs on the one engine. engine_version 1, or is_using_engine false, asks for the old engine and is a bad request telling the user to upgrade factory; engine_version is checked first. Any other engine_version, a non-number or a non-boolean is a bad request.\n\nfactory_blueprint, a reference to a stored blueprint by ID, is the blueprint the plan's flow follows: the flow keeps the blueprint's current revision. Absent, a top-level plan follows default and a sub-plan its parent's. An ID that is no blueprint, or is another kind of entity, is not found; a malformed ID, or a sub-plan's that differs from its parent's, is a bad request. A refusal leaves no plan.\n\nfactory_factory, a reference to a factory by ID, is the factory the plan is attributed to: the plan's org_id is the factory's org, never a value the client sends. The reference is one object, {\"id\": \\<uuid>}; null is the same as absent. An ID that is not a UUID or is the zero UUID, a reference that is an array or a bare value, and an unknown member of the object are a bad request. A factory that does not exist, or whose org is not allowed or that the caller cannot view, is not found, one answer for all three. A sub-plan takes its parent's factory; one that names another, or that names one under a parent with none, is a bad request. A failed permissions check is a 500. A refusal leaves no plan. The plan served, created or read, has factory_factory and org references, absent for a plan with no factory.\n\nA top-level plan that names no factory takes a default, so every new plan has an org. When the caller can view exactly one allowed org, the default is that org's configured default factory; an org with none configured takes its only factory. It is a bad request, naming factory_factory as the way out, when the caller views none or several of the allowed orgs, when the org has no factory or several and no configured default, or when the configured default no longer exists. A sub-plan never takes the default, so a sub-plan of a plan made before factories stays unattributed.\n\nAn unknown member of the envelope, data, attributes, vcs, or a factory_plans entity's id/rel level is a bad request. Members inside a factory_plans entity's attributes are not checked.",
+        "description": "The plan starts in init, with its flow, on a branch named for its title, and is created by the caller. Its text is text, or, when text is empty or only whitespace, the plan skeleton headed by its title. A parent that is not a plan is not found. Its target is vcs, the GitHub repositories it is built in, each among its parent's, and base, the branch its work starts from and its PR merges into; both are optional, and an empty base is the repository's default branch. A bad vcs entry, or a repo its parent lacks, is a bad request. engine_version and is_using_engine are accepted only as 2 and true, and ignored: every plan runs on the one engine. engine_version 1, or is_using_engine false, asks for the old engine and is a bad request telling the user to upgrade factory; engine_version is checked first. Any other engine_version, a non-number or a non-boolean is a bad request.\n\nfactory_blueprint, a reference to a stored blueprint by ID, is the blueprint the plan's flow follows: the flow keeps the blueprint's current revision. Absent, a top-level plan follows default and a sub-plan its parent's. An ID that is no blueprint, or is another kind of entity, is not found; a malformed ID, or a sub-plan's that differs from its parent's, is a bad request. A refusal leaves no plan.\n\nfactory_factory, a reference to a factory by ID, is the factory the plan is attributed to: the plan's org_id is the factory's org, never a value the client sends. The reference is one object, {\"id\": \\<uuid>}; null is the same as absent. An ID that is not a UUID or is the zero UUID, a reference that is an array or a bare value, and an unknown member of the object are a bad request. A factory that does not exist, or whose org is not allowed or that the caller cannot view, is not found, one answer for all three. A sub-plan takes its parent's factory; one that names another, or that names one under a parent with none, is a bad request. A failed permissions check is a 500. A refusal leaves no plan. The plan served, created or read, has factory_factory and org references, absent for a plan with no factory.\n\nA top-level plan that names no factory takes a default, so every new plan has an org. When the caller can view exactly one allowed org, the default is that org's configured default factory; an org with none configured takes its only factory. It is a bad request, naming factory_factory as the way out, when the caller views none or several of the allowed orgs, when the org has no factory or several and no configured default, or when the configured default no longer exists. A sub-plan never takes the default, so a sub-plan of a plan made before factories stays unattributed.\n\nsurface, optional, is where the plan is created from: chunk_cli, factory_bot, circleci_web or claude_code_plugin. Any other value is a bad request. It is recorded for usage telemetry and is not served back.\n\nAn unknown member of the envelope, data, attributes, vcs, or a factory_plans entity's id/rel level is a bad request. Members inside a factory_plans entity's attributes are not checked.",
         "operationId": "post-factory-plans",
         "requestBody": {
           "content": {
@@ -14855,6 +14857,10 @@
                           "is_using_engine": {
                             "nullable": true,
                             "type": "boolean"
+                          },
+                          "surface": {
+                            "nullable": true,
+                            "type": "string"
                           },
                           "text": {
                             "type": "string"
@@ -15253,6 +15259,7 @@
         ]
       },
       "get": {
+        "description": "A caller who cannot view the plan's org gets the 404 a missing resource gets.",
         "operationId": "get-factory-plans-by-id",
         "parameters": [
           {
@@ -16180,7 +16187,7 @@
     },
     "/api/v3/factory/plans/{id}/blockers": {
       "get": {
-        "description": "blocks is one item per hold, in flow order of at. at is planning, build or integrate; until is building, integrating, merged or deployed. is_active is true until the blocker's flow reaches until; a blocker with no flow is active.",
+        "description": "blocks is one item per hold, in flow order of at. at is planning, build or integrate; until is building, integrating, merged or deployed. is_active is true until the blocker's flow reaches until; a blocker with no flow is active.\n\nA caller who cannot view the plan's org gets the 404 a missing resource gets.",
         "operationId": "get-factory-plans-by-id-blockers",
         "parameters": [
           {
@@ -17326,6 +17333,7 @@
     },
     "/api/v3/factory/plans/{id}/structured-content": {
       "get": {
+        "description": "A caller who cannot view the plan's org gets the 404 a missing resource gets.",
         "operationId": "get-factory-plans-by-id-structured-content",
         "parameters": [
           {
@@ -17643,7 +17651,7 @@
     },
     "/api/v3/factory/plans/{id}/text": {
       "get": {
-        "description": "The ETag is the ID of the revision holding that text, the plan's plan-revisions entry; none when no revision holds it yet.",
+        "description": "The ETag is the ID of the revision holding that text, the plan's plan-revisions entry; none when no revision holds it yet.\n\nA caller who cannot view the plan's org gets the 404 a missing resource gets.",
         "operationId": "get-factory-plans-by-id-text",
         "parameters": [
           {
