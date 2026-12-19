@@ -45378,7 +45378,7 @@
       "name": "Factory Comments"
     },
     {
-      "description": "Environments a factory's sidecars start from: a sandbox snapshot and a CircleCI context.",
+      "description": "Environments a factory's sidecars start from: the GitHub repositories their plans work in, an optional size, an optional CircleCI context and an optional sandbox snapshot.",
       "name": "Factory Environments"
     },
     {
